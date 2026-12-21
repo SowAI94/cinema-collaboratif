@@ -1,0 +1,1287 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="Films, séries et animés à partager : colle un lien, le titre est retrouvé, la jaquette cherchée et le classement mis à jour automatiquement." />
+<link rel="icon" href="data:," />
+<title>Cinéma, séries &amp; animés — lien collaboratif</title>
+<style>
+  :root{
+    --bg:#0b0b10; --bg2:#12121a; --card:#171722; --card2:#1e1e2c;
+    --ink:#f5f3ee; --muted:#a7a5b3; --faint:#6f6d7e;
+    --accent:#e50914; --accent2:#f5c518; --ok:#2fbf71; --warn:#f0a13c;
+    --line:rgba(255,255,255,.09); --radius:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:2.25rem}
+  img{display:block}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+
+  header.top{position:sticky;top:0;z-index:40;background:linear-gradient(180deg,rgba(11,11,16,.97),rgba(11,11,16,.9));
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .top-in{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 0 10px}
+  .brand{font-weight:800;letter-spacing:.02em;font-size:1.02rem;line-height:1.15}
+  .brand .r{color:var(--accent)}
+  .brand small{display:block;font-weight:600;color:var(--muted);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;margin-top:2px}
+  .search{margin-left:auto;flex:1 1 100%;order:2;min-width:0;display:flex;align-items:center;gap:8px;background:var(--card);
+    border:1px solid var(--line);border-radius:999px;padding:0 14px;min-height:40px}
+  .search svg{flex:none;opacity:.7}
+  .search input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink);font-size:.95rem;height:40px}
+  .search input::placeholder{color:var(--faint)}
+  .search .clear{display:none;padding:4px 2px;color:var(--muted);font-size:1.05rem;line-height:1}
+  .search.has .clear{display:block}
+  nav.tabs{display:flex;gap:8px;padding:0 0 12px}
+  nav.tabs button{flex:1;padding:10px 6px;border-radius:999px;background:var(--card);border:1px solid var(--line);
+    font-weight:700;font-size:.95rem;color:var(--muted)}
+  nav.tabs button .n{font-weight:600;font-size:.78rem;color:var(--faint);margin-left:5px}
+  nav.tabs button[aria-selected="true"]{background:var(--ink);color:#111;border-color:var(--ink)}
+  nav.tabs button[aria-selected="true"] .n{color:#555}
+
+  /* ---------- ajout automatique ---------- */
+  .adder{margin:20px 0 6px;background:linear-gradient(135deg,#1c1220,#171722 55%);
+    border:1px solid rgba(229,9,20,.35);border-radius:20px;padding:20px}
+  .adder h1{margin:0;font-size:clamp(1.35rem,5.5vw,2.1rem);line-height:1.15;font-weight:800;max-width:26ch}
+  .adder p.sub{color:var(--muted);margin:9px 0 0;line-height:1.55;font-size:.95rem;max-width:60ch}
+  .adder form{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+  .adder input[type="text"]{width:100%;background:#0e0e15;border:1px solid var(--line);border-radius:12px;
+    color:var(--ink);font-size:1rem;padding:15px 16px;outline:0;min-height:52px}
+  .adder input[type="text"]:focus{border-color:var(--accent)}
+  .adder input::placeholder{color:var(--faint)}
+  .adder button.go{background:var(--accent);color:#fff;font-weight:800;font-size:1rem;border-radius:12px;
+    padding:15px 22px;min-height:52px;white-space:nowrap}
+  .adder button.go:disabled{opacity:.55;cursor:wait}
+  .adder .steps{display:none;align-items:center;gap:10px;color:var(--muted);font-size:.92rem;margin-top:14px;line-height:1.5}
+  .adder .steps.on{display:flex}
+  .spin{flex:none;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--card2);
+    border-top-color:var(--accent2);animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .result{display:none;margin-top:14px;border-radius:12px;padding:14px 16px;line-height:1.55;font-size:.95rem}
+  .result.on{display:block}
+  .result.ok{background:rgba(47,191,113,.13);border:1px solid rgba(47,191,113,.45)}
+  .result.info{background:rgba(245,197,24,.1);border:1px solid rgba(245,197,24,.4)}
+  .result.err{background:rgba(240,161,60,.1);border:1px solid rgba(240,161,60,.45)}
+  .result b{color:var(--ink)}
+  .result ul{margin:8px 0 2px;padding-left:20px}
+  .result li{margin:3px 0}
+  .result .cat{color:var(--accent2);font-weight:700;font-size:.85em}
+  .dbstatus{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:16px;font-size:.86rem;color:var(--muted)}
+  .dot{width:9px;height:9px;border-radius:50%;flex:none}
+  .dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)}
+  .dbstatus button{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:4px 2px}
+
+  /* ---------- hero & grille ---------- */
+  .intro{padding:24px 0 4px}
+  .intro .kicker{color:var(--accent2);font-weight:700;font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;margin:0 0 8px}
+  .intro h2{margin:0;font-size:clamp(1.45rem,6vw,2.4rem);line-height:1.12;font-weight:800;max-width:24ch}
+  .intro .src{color:var(--muted);margin:12px 0 0;font-size:.92rem;line-height:1.55;max-width:62ch}
+  .intro .src b{color:var(--ink)}
+  .hero{position:relative;margin:20px 0 8px;border-radius:20px;overflow:hidden;cursor:pointer;
+    border:1px solid var(--line);background:var(--card);text-align:left;width:100%;padding:0}
+  .hero .backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;
+    filter:blur(2px) saturate(1.1);transform:scale(1.06);opacity:.55}
+  .hero .shade{display:block;position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,8,12,.94) 8%,rgba(8,8,12,.72) 52%,rgba(8,8,12,.18)),
+    linear-gradient(0deg,rgba(8,8,12,.9),transparent 55%)}
+  .hero-in{display:flex;position:relative;gap:18px;align-items:flex-end;padding:22px;min-height:290px}
+  .hero .poster{width:126px;aspect-ratio:2/3;object-fit:cover;border-radius:10px;flex:none;box-shadow:0 18px 44px rgba(0,0,0,.65)}
+  .hero .meta{display:block;min-width:0;padding-bottom:2px}
+  .rank-badge{display:inline-flex;align-items:center;gap:7px;background:var(--accent);color:#fff;font-weight:800;
+    font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:5px 10px}
+  .hero h3{margin:12px 0 6px;font-size:clamp(1.6rem,7vw,2.8rem);line-height:1.05;font-weight:800}
+  .hero .sub{color:#d8d5cc;font-size:.95rem;margin:0}
+  .hero .hook{color:var(--muted);margin:10px 0 0;line-height:1.5;max-width:46ch}
+  .hero .mentions{margin:14px 0 0;font-weight:700}
+  .hero .mentions span{color:var(--accent2)}
+  .hero .cta{margin-top:14px;display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#111;
+    font-weight:800;border-radius:8px;padding:10px 18px;font-size:.92rem}
+
+  section.block{padding:26px 0 6px}
+  .block h3.sec{margin:0 0 4px;font-size:1.28rem;font-weight:800}
+  .block .hint{color:var(--muted);margin:0 0 16px;font-size:.9rem;line-height:1.5}
+  .topgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px 14px}
+  .card{position:relative}
+  .card .open{display:block;width:100%;position:relative;text-align:left;padding:0}
+  .card .num{position:absolute;left:-4px;bottom:64px;z-index:2;font-size:4.6rem;font-weight:900;line-height:.8;
+    color:#101018;-webkit-text-stroke:2.5px #8f8da0;letter-spacing:-.05em;pointer-events:none;text-shadow:0 6px 22px rgba(0,0,0,.6)}
+  .card .art{display:block;position:relative;margin-left:32px;border-radius:10px;overflow:hidden;aspect-ratio:2/3;background:var(--card2);
+    box-shadow:0 12px 30px rgba(0,0,0,.5)}
+  .card .art img{width:100%;height:100%;object-fit:cover}
+  .card .art .noimg{display:flex;align-items:center;justify-content:center;height:100%;padding:14px;text-align:center;
+    font-weight:800;line-height:1.3;background:linear-gradient(160deg,#26263a,#14141f)}
+  .card .badge{position:absolute;top:8px;left:8px;background:rgba(8,8,12,.82);color:var(--accent2);
+    font-size:.66rem;font-weight:700;border-radius:999px;padding:4px 9px}
+  .card .info{display:block;margin:12px 0 0 32px}
+  .card .t{display:block;font-weight:800;font-size:1rem;line-height:1.25}
+  .card .m{display:block;color:var(--muted);font-size:.83rem;margin-top:3px;line-height:1.45}
+  .card .m b{color:var(--accent2);font-weight:700}
+  .actions{display:flex;gap:6px;margin:10px 0 0 32px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:5px;background:var(--card);border:1px solid var(--line);
+    border-radius:999px;padding:7px 11px;font-size:.8rem;font-weight:700;color:var(--muted);min-height:36px}
+  .chip.on{background:var(--ink);color:#111;border-color:var(--ink)}
+  .chip.vote.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .empty{padding:44px 0 30px;text-align:center;color:var(--muted)}
+  .empty .big{font-size:1.15rem;font-weight:800;color:var(--ink);margin-bottom:6px}
+
+  footer{margin-top:38px;border-top:1px solid var(--line);padding:22px 0 34px;color:var(--faint);font-size:.85rem;line-height:1.65}
+  footer b{color:var(--muted)}
+  details.setup{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  details.setup summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:36px;display:flex;align-items:center}
+  details.setup p{margin:10px 0}
+  details.setup pre{background:#0e0e15;border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;
+    font-size:.74rem;line-height:1.55;color:#cfd3e6;white-space:pre-wrap;word-break:break-word}
+  details.setup code{color:var(--accent2)}
+
+  .scrim{position:fixed;inset:0;background:rgba(4,4,8,.72);backdrop-filter:blur(3px);z-index:60;
+    opacity:0;pointer-events:none;transition:opacity .2s}
+  .scrim.open{opacity:1;pointer-events:auto}
+  .sheet{display:none;position:fixed;left:0;right:0;bottom:0;z-index:61;background:var(--bg2);border-radius:22px 22px 0 0;
+    max-height:92dvh;overflow-y:auto;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  .sheet.open{display:block;animation:sheetUp .26s cubic-bezier(.32,.72,.24,1)}
+  @keyframes sheetUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+  .sheet .grab{width:44px;height:5px;border-radius:99px;background:#3a3a4a;margin:10px auto 0}
+  .sheet-in{max-width:760px;margin:0 auto;padding:14px 20px 30px}
+  .sheet .head{display:flex;gap:18px;margin-top:8px}
+  .sheet .poster{width:124px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;flex:none;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+  .sheet .poster.noimg{display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font-weight:800;
+    background:linear-gradient(160deg,#26263a,#14141f)}
+  .sheet h2{margin:10px 0 6px;font-size:1.6rem;line-height:1.12;font-weight:800}
+  .sheet .sub{color:var(--muted);margin:0;line-height:1.5}
+  .sheet .hook{font-size:1.05rem;line-height:1.6;margin:20px 0 0}
+  .sheet .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+  .sheet .acts .chip{padding:11px 16px;font-size:.92rem;min-height:44px}
+  .sheet .nospoil{margin:18px 0 0;color:var(--muted);font-size:.9rem;line-height:1.55}
+  .sheet .nospoil b{color:var(--accent2)}
+  .sheet .src-link{display:inline-flex;align-items:center;min-height:40px;margin-top:10px;color:var(--accent2);
+    font-weight:700;text-decoration:none}
+  .sheet .close{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:50%;
+    background:rgba(20,20,30,.85);border:1px solid var(--line);font-size:1.05rem;line-height:1;z-index:2}
+
+  @media (min-width:700px){
+    .search{flex:0 1 320px;order:0}
+    .adder form{flex-direction:row}
+    .adder input[type="text"]{flex:1}
+    .topgrid{grid-template-columns:repeat(3,1fr);gap:30px 22px}
+    .hero-in{min-height:350px;padding:32px}
+    .hero .poster{width:170px}
+    nav.tabs button{flex:0 0 auto;padding:10px 26px}
+    .sheet{left:50%;right:auto;width:min(680px,94vw);bottom:24px;border-radius:22px;transform:translateX(-50%)}
+    .sheet.open{animation:none}
+    .sheet .grab{display:none}
+  }
+  @media (min-width:1024px){ .topgrid{grid-template-columns:repeat(5,1fr)} }
+  @media (prefers-reduced-motion:reduce){ *{transition:none!important;scroll-behavior:auto!important} .spin{animation:none} }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="top-in">
+      <div class="brand">Cinéma, séries <span class="r">&amp;</span> animés<small>Fins inattendues · zéro spoiler</small></div>
+      <label class="search" id="searchBox">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        <input id="q" type="search" placeholder="Rechercher un titre…" autocomplete="off" aria-label="Rechercher un titre" />
+        <button class="clear" id="clearQ" aria-label="Effacer la recherche">✕</button>
+      </label>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Catégories">
+      <button role="tab" data-cat="film" aria-selected="true">Films<span class="n" id="n-film"></span></button>
+      <button role="tab" data-cat="serie" aria-selected="false">Séries<span class="n" id="n-serie"></span></button>
+      <button role="tab" data-cat="anime" aria-selected="false">Animés<span class="n" id="n-anime"></span></button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="adder" aria-label="Ajouter un titre automatiquement">
+    <h1>Colle un lien, on s'occupe du reste.</h1>
+    <p class="sub">Lien de bande-annonce, de fiche ou de vidéo : le titre est retrouvé, la jaquette cherchée,
+      et le film, la série ou l'animé est placé tout seul dans le bon onglet. Même si la vidéo est un
+      « top 5 » sans aucun titre dans son nom : sa transcription (sous-titres publics), sa description et
+      ses chapitres sont lus, chaque titre cité est vérifié puis placé au bon endroit. Rien d'autre à faire.</p>
+    <form id="addForm">
+      <input type="text" id="linkInput" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+        placeholder="Colle ton lien ici…" aria-label="Lien à analyser" />
+      <button type="submit" class="go" id="addBtn">Ajouter automatiquement</button>
+    </form>
+    <div class="steps" id="steps"><span class="spin"></span><span id="stepText">Analyse du lien…</span></div>
+    <div class="result" id="result" role="status"></div>
+    <div class="dbstatus" id="dbStatus"></div>
+  </section>
+
+  <div id="main"></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <b>D'où vient le classement de départ ?</b> De 910 commentaires lus sous un post demandant les films à la fin
+    tellement inattendue qu'on y repense plusieurs jours après : 1 089 mentions, 359 titres cités, classés du plus
+    cité au moins cité. Les titres ajoutés via un lien rejoignent le bon onglet pour tout le monde, avec les
+    votes et les marques Vu / À voir, grâce à la base partagée. Pour une vidéo « top 5 », les titres sont
+    retrouvés dans la transcription (sous-titres publics), la description et les chapitres, puis vérifiés un
+    par un avant d'être placés. Si une vidéo n'a ni sous-titres publics ni texte accessible, l'app le dit
+    simplement plutôt que d'inventer. Aucune fin n'est racontée ici : que des titres, des genres et des ambiances.
+
+  </div>
+</footer>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Fiche du titre">
+  <button class="close" id="sheetClose" aria-label="Fermer">✕</button>
+  <div class="grab"></div>
+  <div class="sheet-in" id="sheetIn"></div>
+</div>
+
+<script>
+/* =====================================================================
+   BASE PARTAGÉE (Supabase) — branchée
+   Table public.titles, lecture / ajout / vote publics (RLS), pas de
+   suppression. La clé ci-dessous est la clé publique "publishable",
+   faite pour le navigateur : ce sont les règles RLS qui limitent
+   l'accès à cette seule table.
+   ===================================================================== */
+var SUPABASE_URL = "https://ydjcerytajajjvuzwxvs.supabase.co";
+var SUPABASE_ANON_KEY = "sb_publishable_d3bQcLLPVkQlWZcIYF-Jlg_4JVPhLpX";
+
+/* ---------------- classement initial intégré ---------------- */
+var SEED = [
+  /* Films — top 20 */
+  {cat:"film",rank:1,t:"Usual Suspects",y:1995,m:76,g:"Policier · néo-noir",h:"Cinq suspects, un interrogatoire, une tension qui ne retombe jamais.",img:"usual-suspects"},
+  {cat:"film",rank:2,t:"Shutter Island",y:2010,m:51,g:"Thriller psychologique",h:"Une île, un hôpital psychiatrique, une enquête sous la tempête.",img:"shutter-island"},
+  {cat:"film",rank:3,t:"Seven",y:1995,m:48,g:"Thriller policier",h:"Deux inspecteurs, une série de crimes, une ambiance poisseuse.",img:"seven"},
+  {cat:"film",rank:4,t:"Sixième Sens",y:1999,m:41,g:"Drame fantastique",h:"Un psychologue, un enfant, une atmosphère qui glace le sang.",img:"sixieme-sens"},
+  {cat:"film",rank:5,t:"Titanic",y:1997,m:32,g:"Romance · drame",h:"Une histoire d'amour à bord du paquebot le plus célèbre.",img:"titanic"},
+  {cat:"film",rank:6,t:"Les Autres",y:2001,m:28,g:"Épouvante gothique",h:"Un manoir plongé dans la pénombre, des bruits inexpliqués.",img:"les-autres"},
+  {cat:"film",rank:7,t:"Incendies",y:2010,m:26,g:"Drame",h:"Un voyage aux racines d'une histoire familiale bouleversante.",img:"incendies"},
+  {cat:"film",rank:8,t:"The Game",y:1997,m:26,g:"Thriller",h:"Un cadeau d'anniversaire qui transforme le quotidien en jeu dangereux.",img:"the-game"},
+  {cat:"film",rank:9,t:"The Mist",y:2007,m:26,g:"Horreur",h:"Un brouillard épais, un supermarché, la peur qui monte.",img:"the-mist"},
+  {cat:"film",rank:10,t:"Fight Club",y:1999,m:24,g:"Drame · satire",h:"Insomnie, colère et clubs clandestins : un film culte nerveux.",img:"fight-club"},
+  {cat:"film",rank:11,t:"Oldboy",y:2003,m:23,g:"Thriller coréen",h:"Un homme enfermé des années cherche qui l'a piégé, et pourquoi.",img:"oldboy"},
+  {cat:"film",rank:12,t:"Le Prestige",y:2006,m:20,g:"Thriller · magie",h:"Deux illusionnistes rivaux, prêts à tout pour le tour parfait.",img:"le-prestige"},
+  {cat:"film",rank:13,t:"Prédestination",y:2014,m:20,g:"Science-fiction",h:"Un agent temporel, des boucles, un puzzle vertigineux.",img:"predestination"},
+  {cat:"film",rank:14,t:"Peur primale",y:1996,m:16,g:"Thriller judiciaire",h:"Un avocat, un jeune accusé, un procès sous haute tension.",img:"peur-primale"},
+  {cat:"film",rank:15,t:"Le Village",y:2004,m:12,g:"Thriller fantastique",h:"Un village isolé, une forêt interdite, une peur ancestrale.",img:"le-village"},
+  {cat:"film",rank:16,t:"Identity",y:2003,m:11,g:"Thriller",h:"Dix inconnus bloqués par la tempête dans un motel isolé.",img:"identity"},
+  {cat:"film",rank:17,t:"Memento",y:2000,m:11,g:"Thriller",h:"Une mémoire qui s'efface, une enquête racontée à rebours.",img:"memento"},
+  {cat:"film",rank:18,t:"L'Effet papillon",y:2004,m:10,g:"Science-fiction · drame",h:"Changer un détail du passé, puis en payer le prix.",img:"effet-papillon"},
+  {cat:"film",rank:19,t:"Saw",y:2004,m:10,g:"Horreur",h:"Des pièges cruels, un compte à rebours, une tension extrême.",img:"saw"},
+  {cat:"film",rank:20,t:"Slevin",y:2006,m:10,g:"Polar",h:"Un quiproquo, deux gangs rivaux, un héros malgré lui.",img:"slevin"},
+  /* Séries */
+  {cat:"serie",rank:1,t:"Mon amie Adèle",y:2021,m:8,g:"Thriller psychologique",h:"Un triangle amoureux qui vire à l'obsession.",img:"mon-amie-adele"},
+  {cat:"serie",rank:2,t:"Nous les menteurs",y:2025,m:4,g:"Drame · mystère",h:"Un été sur une île privée, une famille, des souvenirs flous.",img:"nous-les-menteurs"},
+  {cat:"serie",rank:3,t:"Dark",y:2017,m:3,g:"Science-fiction · mystère",h:"Une petite ville, des disparitions, le temps qui se dérègle.",img:"dark"},
+  {cat:"serie",rank:4,t:"Game of Thrones",y:2011,m:3,g:"Fantasy",h:"Des royaumes, des dragons et des trahisons en cascade.",img:"game-of-thrones"},
+  {cat:"serie",rank:5,t:"Black Mirror",y:2011,m:2,g:"Anthologie SF",h:"À chaque épisode, une technologie qui dérape.",img:"black-mirror"},
+  {cat:"serie",rank:6,t:"From",y:2022,m:2,g:"Horreur · mystère",h:"Une ville dont on ne peut pas sortir, surtout la nuit.",img:"from"},
+  {cat:"serie",rank:7,t:"His & Hers",y:2026,m:2,g:"Thriller",h:"Deux ex, une enquête, des versions qui s'opposent.",img:"his-and-hers"},
+  {cat:"serie",rank:8,t:"Les Sopranos",y:1999,m:2,g:"Drame · mafia",h:"Un parrain en thérapie : le portrait d'une famille mafieuse.",img:"les-sopranos"},
+  {cat:"serie",rank:9,t:"Lost",y:2004,m:2,g:"Aventure · mystère",h:"Des rescapés sur une île qui cache bien des secrets.",img:"lost"},
+  /* Animés */
+  {cat:"anime",rank:1,t:"L'Attaque des Titans",y:2013,m:2,g:"Action · dark fantasy",h:"L'humanité derrière des murs, des géants dehors.",img:"attaque-des-titans"}
+];
+var CATS = {
+  film:{label:"Films",one:"Film",kicker:"Le classement",
+    title:"« Fin tellement inattendue qu'on y repense plusieurs jours après »",
+    src:"910 commentaires lus, <b>1 089 mentions</b>, <b>359 titres cités</b> : voici les 20 films les plus cités, puis tous ceux ajoutés par lien. Aucun spoiler, promis."},
+  serie:{label:"Séries",one:"Série",kicker:"Séries à fin inattendue",
+    title:"Les séries citées pour leur fin",
+    src:"<b>9 séries</b> citées plusieurs fois pour leur fin inattendue, puis toutes celles ajoutées par lien."},
+  anime:{label:"Animés",one:"Animé",kicker:"Animés à fin inattendue",
+    title:"Les animés cités pour leur fin",
+    src:"Un animé cité plusieurs fois dans les 910 commentaires, puis tous ceux ajoutés par lien."}
+};
+
+/* ---------------- état ---------------- */
+var items = SEED.map(function(s){
+  return {key:s.cat+"|"+norm(s.t), id:null, cat:s.cat, title:s.t, year:s.y, genre:s.g, hook:s.h,
+    mentions:s.m, rank:s.rank, poster:"assets/posters/"+s.img+".jpg", source_url:null,
+    votes:0, seen:0, watch:0, shared:false, created_at:null};
+});
+var currentCat = "film", query = "", openKey = null;
+var mine = {}; /* choix de cette visite : key -> {vote,seen,watch} */
+var dbState = "off"; /* off | ok | error */
+var dbUpdatedAt = null;
+
+function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+  .replace(/[^a-z0-9]+/g," ").trim();}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function safeUrl(u){
+  if(!u) return null;
+  var t=String(u).trim();
+  return /^https?:\/\//i.test(t)?t:null;
+}
+function byKey(k){for(var i=0;i<items.length;i++) if(items[i].key===k) return items[i]; return null;}
+function catItems(cat){
+  return items.filter(function(x){return x.cat===cat;}).sort(function(a,b){
+    var ra=a.rank||999, rb=b.rank||999;
+    if(ra!==rb) return ra-rb;
+    if(b.votes!==a.votes) return b.votes-a.votes;
+    return String(a.created_at||"").localeCompare(String(b.created_at||""));
+  });
+}
+function myChoice(k){ if(!mine[k]) mine[k]={vote:false,seen:false,watch:false}; return mine[k]; }
+
+/* ---------------- Supabase (REST, clé anon) ---------------- */
+function dbConfigured(){
+  return /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL.trim())
+    && SUPABASE_ANON_KEY.trim().length>30
+    && SUPABASE_ANON_KEY.indexOf("VOTRE")===-1;
+}
+function dbHeaders(extra){
+  var h={"apikey":SUPABASE_ANON_KEY,"Authorization":"Bearer "+SUPABASE_ANON_KEY,"Content-Type":"application/json"};
+  if(extra) for(var k in extra) h[k]=extra[k];
+  return h;
+}
+function fetchT(url,opts,ms){
+  opts=opts||{}; ms=ms||9000;
+  if(window.AbortController){
+    var c=new AbortController(); opts.signal=c.signal;
+    setTimeout(function(){c.abort();},ms);
+  }
+  return fetch(url,opts);
+}
+function mergeRow(row){
+  if(!row||!row.title||!CATS[row.category]) return;
+  var key=row.category+"|"+norm(row.title), x=byKey(key);
+  if(!x){
+    x={key:key,id:row.id,cat:row.category,title:row.title,year:row.year||null,genre:"",hook:"",
+      mentions:null,rank:null,poster:safeUrl(row.poster_url),source_url:safeUrl(row.source_url),
+      votes:0,seen:0,watch:0,shared:true,created_at:row.created_at||null};
+    items.push(x);
+  }
+  x.id=row.id; x.shared=true;
+  if(row.year) x.year=row.year;
+  if(safeUrl(row.poster_url) && !x.poster) x.poster=safeUrl(row.poster_url);
+  if(safeUrl(row.source_url)) x.source_url=safeUrl(row.source_url);
+  x.votes=row.votes||0; x.seen=row.seen_count||0; x.watch=row.watch_count||0;
+  if(row.created_at) x.created_at=row.created_at;
+}
+function loadShared(){
+  if(!dbConfigured()){ dbState="off"; renderDbStatus(); return Promise.resolve(false); }
+  return fetchT(SUPABASE_URL+"/rest/v1/titles?select=*&order=created_at.asc",{headers:dbHeaders()},10000)
+    .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+    .then(function(rows){
+      (rows||[]).forEach(mergeRow);
+      dbState="ok"; dbUpdatedAt=new Date();
+      renderDbStatus(); render();
+      if(openKey && byKey(openKey)) fillSheet(byKey(openKey));
+      return true;
+    })
+    .catch(function(){ dbState="error"; renderDbStatus(); return false; });
+}
+function dbInsert(x){
+  var body={title:x.title,year:x.year||null,category:x.cat,poster_url:x.poster&&x.poster.indexOf("assets/")!==0?safeUrl(x.poster):null,
+    source_url:safeUrl(x.source_url),votes:x.votes||0,seen_count:x.seen||0,watch_count:x.watch||0};
+  return fetchT(SUPABASE_URL+"/rest/v1/titles",{method:"POST",
+    headers:dbHeaders({"Prefer":"return=representation"}),body:JSON.stringify(body)},10000)
+    .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+    .then(function(rows){ if(rows&&rows[0]) mergeRow(rows[0]); return true; });
+}
+function dbPatchCounts(x){
+  return fetchT(SUPABASE_URL+"/rest/v1/titles?id=eq."+encodeURIComponent(x.id),{method:"PATCH",
+    headers:dbHeaders({"Prefer":"return=representation"}),
+    body:JSON.stringify({votes:x.votes,seen_count:x.seen,watch_count:x.watch})},10000)
+    .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+    .then(function(rows){ if(rows&&rows[0]) mergeRow(rows[0]); return true; });
+}
+function persist(x){
+  if(!dbConfigured()) return Promise.resolve(false);
+  var p = x.id ? dbPatchCounts(x) : dbInsert(x);
+  return p.then(function(){ dbState="ok"; dbUpdatedAt=new Date(); renderDbStatus(); return true; })
+          .catch(function(){ dbState="error"; renderDbStatus(); return false; });
+}
+function renderDbStatus(){
+  var el=document.getElementById("dbStatus");
+  if(dbState==="ok"){
+    var hh=dbUpdatedAt?(" · à jour à "+dbUpdatedAt.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})):"";
+    el.innerHTML='<span class="dot ok"></span><span>Base partagée branchée : les ajouts et votes sont visibles par tout le monde'+hh+'.</span>'
+      +'<button type="button" id="dbRefresh">Actualiser</button>';
+  }else if(dbState==="error"){
+    el.innerHTML='<span class="dot warn"></span><span>Base partagée injoignable pour le moment : le classement reste visible, réessaie dans un instant.</span>'
+      +'<button type="button" id="dbRefresh">Réessayer</button>';
+  }else{
+    el.innerHTML='<span class="dot warn"></span><span>Base partagée injoignable pour le moment : le classement reste visible, réessaie dans un instant.</span>'
+      +'<button type="button" id="dbRefresh">Réessayer</button>';
+  }
+  var b=document.getElementById("dbRefresh");
+  if(b) b.onclick=function(){ loadShared(); };
+}
+
+/* ---------------- affichage ---------------- */
+var main=document.getElementById("main");
+function posterHTML(x,cls){
+  if(x.poster) return '<img class="'+cls+'" src="'+esc(x.poster)+'" alt="Jaquette de '+esc(x.title)+'" loading="lazy" onerror="this.outerHTML=\'<span class=&quot;'+cls+' noimg&quot;>'+esc(x.title).replace(/'/g,"")+'</span>\'" />';
+  return '<span class="'+cls+' noimg">'+esc(x.title)+'</span>';
+}
+function metaLine(x){
+  var bits=[];
+  if(x.year) bits.push(x.year);
+  if(x.genre) bits.push(esc(x.genre));
+  var s=bits.join(" · ");
+  if(x.mentions) s+=(s?"<br>":"")+"<b>"+x.mentions+" mentions</b>";
+  else if(!x.rank) s+=(s?"<br>":"")+"<b>Ajouté par lien</b>";
+  return s;
+}
+function chipsHTML(x){
+  var c=myChoice(x.key);
+  return '<div class="actions">'
+    +'<button class="chip vote'+(c.vote?" on":"")+'" data-act="vote" data-key="'+esc(x.key)+'" aria-pressed="'+c.vote+'">♥ '+(x.votes||0)+'</button>'
+    +'<button class="chip'+(c.seen?" on":"")+'" data-act="seen" data-key="'+esc(x.key)+'" aria-pressed="'+c.seen+'">Vu'+(x.seen?" · "+x.seen:"")+'</button>'
+    +'<button class="chip'+(c.watch?" on":"")+'" data-act="watch" data-key="'+esc(x.key)+'" aria-pressed="'+c.watch+'">À voir'+(x.watch?" · "+x.watch:"")+'</button>'
+    +'</div>';
+}
+function cardHTML(x,pos){
+  return '<div class="card">'
+    +'<button class="open" data-open="'+esc(x.key)+'" aria-label="Ouvrir la fiche de '+esc(x.title)+'">'
+    +'<span class="num" aria-hidden="true">'+pos+'</span>'
+    +'<span class="art">'+(x.poster?'<img src="'+esc(x.poster)+'" alt="Jaquette de '+esc(x.title)+'" loading="lazy" onerror="this.outerHTML=\'<span class=&quot;noimg&quot;>'+esc(x.title).replace(/'/g,"")+'</span>\'" />':'<span class="noimg">'+esc(x.title)+'</span>')
+    +(x.rank?'<span class="badge">N°'+x.rank+' du classement</span>':'<span class="badge">Nouveau</span>')+'</span>'
+    +'<span class="info"><span class="t">'+esc(x.title)+'</span><span class="m">'+metaLine(x)+'</span></span>'
+    +'</button>'+chipsHTML(x)+'</div>';
+}
+function heroHTML(x){
+  return '<button class="hero" data-open="'+esc(x.key)+'" aria-label="Ouvrir la fiche de '+esc(x.title)+'">'
+    +(x.poster?'<img class="backdrop" src="'+esc(x.poster)+'" alt="" />':'')
+    +'<span class="shade"></span><span class="hero-in">'
+    +posterHTML(x,"poster")
+    +'<span class="meta"><span class="rank-badge">N°1 · '+CATS[x.cat].label+'</span>'
+    +'<h3>'+esc(x.title)+'</h3>'
+    +'<p class="sub">'+(x.year||"")+(x.genre?" · "+esc(x.genre):"")+'</p>'
+    +(x.hook?'<p class="hook">'+esc(x.hook)+'</p>':'')
+    +(x.mentions?'<p class="mentions"><span>'+x.mentions+' mentions</span> dans les commentaires</p>':'')
+    +'<span class="cta">Voir la fiche</span></span></span></button>';
+}
+function renderCat(cat){
+  var d=CATS[cat], list=catItems(cat);
+  var html='<div class="intro"><p class="kicker">'+esc(d.kicker)+'</p><h2>'+esc(d.title)+'</h2>'
+    +'<p class="src">'+d.src+'</p></div>';
+  if(list.length) html+=heroHTML(list[0]);
+  var rest=list.slice(1);
+  if(rest.length){
+    html+='<section class="block"><h3 class="sec">Le classement</h3>'
+      +'<p class="hint">Touche une jaquette pour la fiche, ♥ pour voter, Vu / À voir pour marquer ton choix.</p>'
+      +'<div class="topgrid">'+rest.map(function(x,i){return cardHTML(x,i+2);}).join("")+'</div></section>';
+  }
+  main.innerHTML=html;
+}
+function renderSearch(){
+  var q=norm(query), hits=items.filter(function(x){
+    return norm(x.title+" "+(x.genre||"")+" "+(x.year||"")).indexOf(q)!==-1;
+  });
+  if(!hits.length){
+    main.innerHTML='<div class="empty"><div class="big">Aucun titre trouvé</div>'
+      +'Rien ne correspond à « '+esc(query.trim())+' ». Colle un lien ci-dessus pour l\'ajouter automatiquement.</div>';
+    return;
+  }
+  main.innerHTML='<section class="block"><h3 class="sec">'+hits.length+(hits.length>1?" titres trouvés":" titre trouvé")+'</h3>'
+    +'<p class="hint">Dans les films, les séries et les animés.</p>'
+    +'<div class="topgrid">'+hits.map(function(x,i){return cardHTML(x,i+1);}).join("")+'</div></section>';
+}
+function render(){
+  ["film","serie","anime"].forEach(function(c){
+    document.getElementById("n-"+c).textContent=catItems(c).length;
+  });
+  if(query.trim()) renderSearch(); else renderCat(currentCat);
+}
+
+/* ---------------- fiche ---------------- */
+var sheet=document.getElementById("sheet"), scrim=document.getElementById("scrim"),
+    sheetIn=document.getElementById("sheetIn");
+function fillSheet(x){
+  var list=catItems(x.cat), pos=list.indexOf(x)+1;
+  sheetIn.innerHTML=
+      '<div class="head">'+posterHTML(x,"poster")
+    +'<div><span class="rank-badge">'+CATS[x.cat].one+' · N°'+pos+'</span>'
+    +'<h2>'+esc(x.title)+'</h2><p class="sub">'+(x.year||"")+(x.genre?" · "+esc(x.genre):"")
+    +(x.mentions?'<br>'+x.mentions+' mentions dans les commentaires':'<br>Ajouté par lien')+'</p></div></div>'
+    +(x.hook?'<p class="hook">'+esc(x.hook)+'</p>':'')
+    +'<div class="acts">'
+    +'<button class="chip vote'+(myChoice(x.key).vote?" on":"")+'" data-act="vote" data-key="'+esc(x.key)+'">♥ Voter · '+(x.votes||0)+'</button>'
+    +'<button class="chip'+(myChoice(x.key).seen?" on":"")+'" data-act="seen" data-key="'+esc(x.key)+'">Vu'+(x.seen?" · "+x.seen:"")+'</button>'
+    +'<button class="chip'+(myChoice(x.key).watch?" on":"")+'" data-act="watch" data-key="'+esc(x.key)+'">À voir'+(x.watch?" · "+x.watch:"")+'</button>'
+    +'</div>'
+    +(safeUrl(x.source_url)?'<a class="src-link" href="'+esc(safeUrl(x.source_url))+'" target="_blank" rel="noopener noreferrer">Ouvrir le lien d\'origine →</a>':'')
+    +'<p class="nospoil"><b>Zéro spoiler :</b> cette fiche ne raconte ni la fin, ni les rebondissements. '
+    +'Si autant de monde le cite pour sa fin inattendue, mieux vaut le découvrir sans rien savoir.</p>';
+}
+function openSheet(key){
+  var x=byKey(key); if(!x) return;
+  openKey=key; fillSheet(x);
+  sheet.classList.add("open"); scrim.classList.add("open");
+  sheet.scrollTop=0; document.body.style.overflow="hidden";
+}
+function closeSheet(){
+  sheet.classList.remove("open"); scrim.classList.remove("open");
+  document.body.style.overflow=""; openKey=null;
+}
+document.getElementById("sheetClose").onclick=closeSheet;
+scrim.onclick=closeSheet;
+document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeSheet(); });
+
+function toggleAct(key,act){
+  var x=byKey(key); if(!x) return;
+  var c=myChoice(key), field=act==="vote"?"votes":act;
+  c[act]=!c[act];
+  x[field]=Math.max(0,(x[field]||0)+(c[act]?1:-1));
+  render(); if(openKey===key) fillSheet(x);
+  persist(x).then(function(ok){
+    if(dbConfigured()&&!ok) showResult("err","Ton choix est affiché ici, mais la base partagée n'a pas répondu. Réessaie dans un instant.");
+  });
+}
+document.addEventListener("click",function(e){
+  var act=e.target.closest("[data-act]");
+  if(act){ toggleAct(act.getAttribute("data-key"),act.getAttribute("data-act")); return; }
+  var open=e.target.closest("[data-open]");
+  if(open) openSheet(open.getAttribute("data-open"));
+});
+
+/* ---------------- onglets & recherche ---------------- */
+document.querySelectorAll("nav.tabs button").forEach(function(btn){
+  btn.onclick=function(){
+    document.querySelectorAll("nav.tabs button").forEach(function(b){b.setAttribute("aria-selected","false");});
+    btn.setAttribute("aria-selected","true");
+    currentCat=btn.getAttribute("data-cat");
+    query=""; document.getElementById("q").value="";
+    document.getElementById("searchBox").classList.remove("has");
+    render();
+  };
+});
+function showCat(cat){
+  currentCat=cat; query=""; document.getElementById("q").value="";
+  document.getElementById("searchBox").classList.remove("has");
+  document.querySelectorAll("nav.tabs button").forEach(function(b){
+    b.setAttribute("aria-selected", b.getAttribute("data-cat")===cat?"true":"false");
+  });
+  render();
+}
+var qInput=document.getElementById("q");
+qInput.addEventListener("input",function(){
+  query=qInput.value;
+  document.getElementById("searchBox").classList.toggle("has",!!query);
+  render();
+});
+document.getElementById("clearQ").onclick=function(){
+  qInput.value=""; query="";
+  document.getElementById("searchBox").classList.remove("has");
+  render(); qInput.focus();
+};
+
+/* =====================================================================
+   ANALYSE AUTOMATIQUE D'UN LIEN
+   1. Lire ce que le lien donne publiquement (oEmbed vidéo, métadonnées
+      de la page via un lecteur public, ou le titre dans l'adresse).
+   2. Extraire le titre probable.
+   3. Vérifier et classer : animés (Jikan), séries (TVMaze),
+      films et dessins animés (Wikipédia).
+   4. Si c'est une vidéo liste ("top 5"…) : lire transcription,
+      description et chapitres, vérifier chaque titre cité, puis
+      ajouter tous les titres confirmés dans les bons onglets.
+   5. Ajouter directement si la confiance est élevée, jaquette comprise.
+   ===================================================================== */
+var stepsEl=document.getElementById("steps"), stepText=document.getElementById("stepText"),
+    resultEl=document.getElementById("result"), addBtn=document.getElementById("addBtn");
+function setStep(t){ stepsEl.classList.add("on"); stepText.textContent=t; }
+function hideSteps(){ stepsEl.classList.remove("on"); }
+function showResult(kind,html){
+  resultEl.className="result on "+kind; resultEl.innerHTML=html;
+}
+function similarity(a,b){
+  a=norm(a); b=norm(b);
+  if(!a||!b) return 0;
+  if(a===b) return 1;
+  if(a.indexOf(b)!==-1||b.indexOf(a)!==-1){
+    var r=Math.min(a.length,b.length)/Math.max(a.length,b.length);
+    return 0.72+0.28*r;
+  }
+  var ta=a.split(" "), tb=b.split(" "), common=0;
+  ta.forEach(function(w){ if(tb.indexOf(w)!==-1) common++; });
+  return (2*common)/(ta.length+tb.length);
+}
+function cleanTitle(raw){
+  var t=String(raw||"").replace(/\s+/g," ").trim();
+  var quoted=t.match(/[«“"]([^«»“”"]{2,70})[»”"]/);
+  if(quoted) t=quoted[1];
+  t=t.replace(/#\S+/g," ");
+  t=t.replace(/\b(bande[- ]annonce( officielle)?|official trailer|trailer|teaser|official teaser|film complet|full movie|vf|vostfr|vo|hd|4k|1080p|720p)\b/gi," ");
+  t=t.replace(/\b(saison|season|épisode|episode|ep)\s*\d+.*$/i," ");
+  t=t.replace(/\((19|20)\d\d\)/g," ");
+  var parts=t.split(/\s*[|•·]\s*|\s+[-–—]\s+/).map(function(p){return p.trim();}).filter(Boolean);
+  if(parts.length>1){
+    parts.sort(function(a,b){return b.length-a.length;});
+    /* garder le segment le plus "titre" : ni trop court, ni nom de site */
+    var good=parts.filter(function(p){
+      return p.length>=2 && !/^(youtube|tiktok|allociné|allocine|imdb|netflix|prime video|disney\+?|wikipédia|wikipedia)$/i.test(p);
+    });
+    t=(good[0]||parts[0]);
+  }
+  t=t.replace(/^[\s\-–—|:•·]+|[\s\-–—|:•·]+$/g,"").trim();
+  return t;
+}
+function extractYear(s){
+  var m=String(s||"").match(/\b(19\d\d|20[0-3]\d)\b/);
+  return m?parseInt(m[1],10):null;
+}
+function slugTitle(url){
+  try{
+    var u=new URL(url), path=decodeURIComponent(u.pathname);
+    if(/wikipedia\.org$/i.test(u.hostname)){
+      var m=path.match(/\/wiki\/(.+)$/);
+      if(m) return m[1].replace(/_/g," ").replace(/\s*\([^)]*\)\s*$/,"");
+    }
+    var segs=path.split("/").filter(Boolean);
+    for(var i=segs.length-1;i>=0;i--){
+      var s=segs[i].replace(/\.(html?|php)$/i,"");
+      if(/^[a-z]{2,}$/i.test(s)&&/^(watch|video|videos|film|films|serie|series|anime|title|fichefilm|fiche|page|reel|reels|shorts|embed)$/i.test(s)) continue;
+      if(/^\d+$/.test(s)||/^tt\d+$/i.test(s)) continue;
+      var words=s.replace(/[-_]+/g," ").trim();
+      if(words.split(" ").length>=2) return words.replace(/\b\w/g,function(c){return c.toUpperCase();});
+    }
+  }catch(e){}
+  return "";
+}
+function readOEmbed(url){
+  var host=""; try{ host=new URL(url).hostname; }catch(e){ return Promise.resolve(null); }
+  var ep=null;
+  if(/(^|\.)youtube\.com$|(^|\.)youtu\.be$/i.test(host)) ep="https://www.youtube.com/oembed?format=json&url="+encodeURIComponent(url);
+  else if(/(^|\.)tiktok\.com$/i.test(host)) ep="https://www.tiktok.com/oembed?url="+encodeURIComponent(url);
+  else if(/(^|\.)vimeo\.com$/i.test(host)) ep="https://vimeo.com/api/oembed.json?url="+encodeURIComponent(url);
+  if(!ep) return Promise.resolve(null);
+  return fetchT(ep,{},8000).then(function(r){ if(!r.ok) throw 0; return r.json(); })
+    .then(function(j){ return {title:j.title||"",image:j.thumbnail_url||null,desc:j.author_name||""}; })
+    .catch(function(){ return null; });
+}
+function readPageMeta(url){
+  var proxies=[
+    "https://api.allorigins.win/raw?url="+encodeURIComponent(url),
+    "https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(url)
+  ];
+  function attempt(i){
+    if(i>=proxies.length) return Promise.resolve(null);
+    return fetchT(proxies[i],{},9000).then(function(r){ if(!r.ok) throw 0; return r.text(); })
+      .then(function(html){
+        if(!html||html.length<80) throw 0;
+        var doc=new DOMParser().parseFromString(html,"text/html");
+        function meta(sel){ var el=doc.querySelector(sel); return el?el.getAttribute("content")||"":""; }
+        var title=meta('meta[property="og:title"]')||meta('meta[name="twitter:title"]')
+          ||(doc.querySelector("title")?doc.querySelector("title").textContent:"");
+        var image=meta('meta[property="og:image"]')||meta('meta[name="twitter:image"]')||null;
+        var desc=meta('meta[property="og:description"]')||meta('meta[name="description"]');
+        if(!title.trim()) throw 0;
+        return {title:title.trim(),image:image,desc:desc||""};
+      })
+      .catch(function(){ return attempt(i+1); });
+  }
+  return attempt(0);
+}
+function searchAnime(q){
+  return fetchT("https://api.jikan.moe/v4/anime?limit=6&sfw=true&q="+encodeURIComponent(q),{},9000)
+    .then(function(r){ if(!r.ok) throw 0; return r.json(); })
+    .then(function(j){
+      var best=null;
+      (j.data||[]).forEach(function(a){
+        var names=[a.title,a.title_english].concat((a.title_synonyms||[]).slice(0,3)).filter(Boolean);
+        var score=Math.max.apply(null,names.map(function(n){return similarity(q,n);}));
+        if(!best||score>best.score){
+          best={cat:"anime",score:score,title:a.title_english||a.title,
+            year:a.year||(a.aired&&a.aired.prop&&a.aired.prop.from?a.aired.prop.from.year:null),
+            poster:a.images&&a.images.jpg?(a.images.jpg.large_image_url||a.images.jpg.image_url):null,
+            genre:(a.genres||[]).slice(0,2).map(function(g){return g.name;}).join(" · ")};
+        }
+      });
+      return best;
+    }).catch(function(){ return null; });
+}
+function searchSeries(q){
+  return fetchT("https://api.tvmaze.com/search/shows?q="+encodeURIComponent(q),{},9000)
+    .then(function(r){ if(!r.ok) throw 0; return r.json(); })
+    .then(function(list){
+      var best=null;
+      (list||[]).forEach(function(entry){
+        var s=entry.show; if(!s) return;
+        var score=similarity(q,s.name);
+        var isAnime=(s.genres||[]).indexOf("Anime")!==-1;
+        if(!best||score>best.score){
+          best={cat:isAnime?"anime":"serie",score:score,title:s.name,
+            year:s.premiered?parseInt(s.premiered.slice(0,4),10):null,
+            poster:s.image?(s.image.original||s.image.medium):null,
+            genre:(s.genres||[]).slice(0,2).join(" · ")};
+        }
+      });
+      return best;
+    }).catch(function(){ return null; });
+}
+function searchWiki(q,lang){
+  var base="https://"+lang+".wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1"
+    +"&prop=pageimages|extracts&exintro=1&explaintext=1&pithumbsize=600";
+  var suffixes=lang==="fr"?[" (film)"," (série télévisée)"," (série d'animation)"]
+                          :[" (film)"," (TV series)"," (animated series)"];
+  var variants=[q].concat(suffixes.map(function(s){return q+s;}));
+  var exact=fetchT("https://"+lang+".wikipedia.org/w/api.php?action=opensearch&format=json&origin=*&limit=8&search="
+      +encodeURIComponent(q),{},9000)
+    .then(function(r){ if(!r.ok) throw 0; return r.json(); })
+    .then(function(j){
+      var found=(j&&j[1])||[];
+      found.forEach(function(t){
+        var clean=t.replace(/\s*\([^)]*\)\s*$/,"");
+        if(similarity(q,clean)>=0.6&&variants.indexOf(t)===-1) variants.push(t);
+      });
+    }).catch(function(){})
+    .then(function(){
+      return fetchT(base+"&titles="+encodeURIComponent(variants.join("|")),{},9000)
+        .then(function(r){ if(!r.ok) throw 0; return r.json(); }).catch(function(){ return null; });
+    });
+  var search=fetchT(base+"&generator=search&gsrlimit=5&gsrsearch="+encodeURIComponent(q),{},9000)
+    .then(function(r){ if(!r.ok) throw 0; return r.json(); }).catch(function(){ return null; });
+  return Promise.all([exact,search]).then(function(both){
+    var merged={query:{pages:{}}};
+    both.forEach(function(j){
+      if(j&&j.query&&j.query.pages) Object.keys(j.query.pages).forEach(function(k){
+        if(j.query.pages[k].pageid) merged.query.pages[k]=j.query.pages[k];
+      });
+    });
+    return merged;
+  })
+    .then(function(j){
+      var pages=j&&j.query&&j.query.pages?Object.keys(j.query.pages).map(function(k){return j.query.pages[k];}):[];
+      var best=null;
+      pages.forEach(function(p){
+        var clean=p.title.replace(/\s*\([^)]*\)\s*$/,"");
+        var score=similarity(q,clean);
+        var ex=(p.extract||"").toLowerCase();
+        var cat=null;
+        if(/\b(série télévisée|série d'animation|television series|animated series)\b/.test(ex)) cat=/animation|animé|anime/.test(ex)?"anime":"serie";
+        else if(/\b(anime|manga)\b/.test(ex)&&/\b(série|series)\b/.test(ex)) cat="anime";
+        else if(/\bfilm\b/.test(ex)) cat="film";
+        else if(/\b(série|series)\b/.test(ex)) cat="serie";
+        if(/série de films|film series|saga cinématographique/.test(ex)) cat="film";
+        if(!cat) score*=0.55; /* page hors sujet probable */
+        if(/\b(roman|novel)\b/.test(ex)&&!/\bfilm\b/.test(ex)) score*=0.6; /* page du livre, pas de l'adaptation */
+        var paren=p.title.match(/\(([^)]*)\)/);
+        if(paren&&/film/i.test(paren[1])){ cat="film"; score+=0.03; }
+        if(paren&&/série|series/i.test(paren[1])){ cat=cat==="anime"?"anime":"serie"; score+=0.03; }
+        if(paren&&/jeu vidéo|bande originale|album|chanson|song/i.test(paren[1])) score*=0.5;
+        if(!best||score>best.score){
+          best={cat:cat||"film",score:score,title:clean,
+            year:extractYear(p.extract)||extractYear(p.title),
+            poster:p.thumbnail?p.thumbnail.source:null,genre:""};
+        }
+      });
+      return best;
+    }).catch(function(){ return null; });
+}
+function hintsFrom(text){
+  var t=" "+norm(text)+" ";
+  return {
+    anime:/\b(animes?|mangas?|shonen|shojo|seinen)\b/.test(t),
+    serie:/\b(series?|saisons?|seasons?|episodes?)\b/.test(t),
+    film:/\b(films?|movies?|bande annonce|trailer|au cinema)\b/.test(t)
+  };
+}
+var TITLE_ALIASES={
+  "the sixth sense":"sixieme sens","the usual suspects":"usual suspects","se7en":"seven",
+  "the prestige":"le prestige","the others":"les autres","the butterfly effect":"l effet papillon",
+  "primal fear":"peur primale","predestination":"predestination","incendies":"incendies",
+  "attack on titan":"l attaque des titans","shingeki no kyojin":"l attaque des titans",
+  "behind her eyes":"mon amie adele","we were liars":"nous les menteurs",
+  "the sopranos":"les sopranos","lost les disparus":"lost"
+};
+function titleKey(t){
+  var n=norm(t);
+  if(TITLE_ALIASES[n]) n=TITLE_ALIASES[n];
+  return n.replace(/^(the|le|la|les|l) /,"");
+}
+function findExisting(title){
+  var n=titleKey(title);
+  for(var i=0;i<items.length;i++){
+    if(titleKey(items[i].title)===n) return items[i];
+  }
+  return null;
+}
+function addFound(found,sourceUrl,fallbackPoster){
+  var existing=findExisting(found.title);
+  if(existing&&existing.cat===found.cat){
+    showCat(existing.cat);
+    showResult("info","<b>"+esc(existing.title)+"</b> est déjà dans l'onglet <b>"+CATS[existing.cat].label+"</b>. Rien à ajouter, il est bien là.");
+    openSheet(existing.key);
+    return Promise.resolve();
+  }
+  var x={key:found.cat+"|"+norm(found.title),id:null,cat:found.cat,title:found.title,
+    year:found.year||null,genre:found.genre||"",hook:"",mentions:null,rank:null,
+    poster:found.poster||fallbackPoster||null,source_url:sourceUrl||null,
+    votes:0,seen:0,watch:0,shared:false,created_at:new Date().toISOString()};
+  items.push(x);
+  showCat(x.cat); render();
+  return persist(x).then(function(ok){
+    var where="placé automatiquement dans <b>"+CATS[x.cat].label+"</b>"
+      +(x.year?" ("+x.year+")":"")+(x.poster?", jaquette comprise":"");
+    if(dbConfigured()&&ok){
+      showResult("ok","C'est fait : <b>"+esc(x.title)+"</b> est "+where+". Tout le monde le voit maintenant.");
+    }else if(dbConfigured()&&!ok){
+      showResult("err","<b>"+esc(x.title)+"</b> est "+where+" sur cet écran, mais la base partagée n'a pas répondu : il n'est pas encore partagé. Réessaie dans un instant.");
+    }else{
+      showResult("info","<b>"+esc(x.title)+"</b> est "+where+" sur cet écran. Il sera partagé dès que la base répondra.");
+    }
+    openSheet(x.key);
+  });
+}
+/* =====================================================================
+   TRANSCRIPTION & TITRES CITÉS (vidéos "top 5", listes…)
+   Le titre de la vidéo ne contient souvent aucun des titres cités.
+   On lit donc, quand ils sont publics :
+   - les sous-titres de la vidéo YouTube (pistes publiques, y compris
+     automatiques), via le lecteur YouTube dans un cadre isolé ;
+   - la description et les chapitres horodatés ;
+   - pour les autres plateformes, la description et les métadonnées
+     publiques accessibles.
+   Chaque candidat est ensuite vérifié dans les bases animés / séries /
+   films avant d'être ajouté. Sans sous-titres ni texte accessible,
+   l'app le dit : aucune transcription audio n'est inventée.
+   ===================================================================== */
+function youtubeId(url){
+  try{
+    var u=new URL(url);
+    if(/(^|\.)youtu\.be$/i.test(u.hostname)){
+      var m=u.pathname.match(/^\/([A-Za-z0-9_-]{11})/); return m?m[1]:null;
+    }
+    if(/(^|\.)youtube(-nocookie)?\.com$/i.test(u.hostname)){
+      var v=u.searchParams.get("v");
+      if(v&&/^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+      var m2=u.pathname.match(/\/(?:shorts|embed|live|v)\/([A-Za-z0-9_-]{11})/);
+      return m2?m2[1]:null;
+    }
+  }catch(e){}
+  return null;
+}
+/* Lit titre, description et sous-titres publics d'une vidéo YouTube.
+   La demande part d'un cadre isolé (origine opaque) : c'est ce que le
+   lecteur YouTube accepte depuis un autre site, sans clé ni compte.
+   Renvoie {title, desc, transcript, captionLang, hasCaptions} ou null. */
+function readYouTube(videoId){
+  if(!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return Promise.resolve(null);
+  return new Promise(function(resolve){
+    var done=false;
+    var frame=document.createElement("iframe");
+    frame.setAttribute("sandbox","allow-scripts");
+    frame.setAttribute("aria-hidden","true");
+    frame.style.cssText="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0";
+    var timer=setTimeout(function(){ finish(null); },16000);
+    function finish(val){
+      if(done) return; done=true;
+      clearTimeout(timer);
+      window.removeEventListener("message",onMsg);
+      if(frame.parentNode) frame.parentNode.removeChild(frame);
+      resolve(val);
+    }
+    function onMsg(e){
+      if(e.source!==frame.contentWindow) return;
+      var d=e.data;
+      if(!d||d.__ytTranscript!==videoId) return;
+      finish(d.payload||null);
+    }
+    window.addEventListener("message",onMsg);
+    var code=[
+      "var VID="+JSON.stringify(videoId)+";",
+      "function send(p){parent.postMessage({__ytTranscript:VID,payload:p},'*');}",
+      "var clients=[",
+      " {clientName:'ANDROID',clientVersion:'20.10.38',androidSdkVersion:30,hl:'fr',gl:'FR',userAgent:'com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip'},",
+      " {clientName:'IOS',clientVersion:'20.10.4',deviceModel:'iPhone16,2',hl:'fr',gl:'FR',userAgent:'com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3 like Mac OS X)'},",
+      " {clientName:'ANDROID_VR',clientVersion:'1.60.19',androidSdkVersion:32,hl:'fr',gl:'FR',userAgent:'com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12) gzip'}",
+      "];",
+      "function player(i){",
+      " if(i>=clients.length){send(null);return;}",
+      " fetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false',{method:'POST',",
+      "  headers:{'Content-Type':'text/plain'},",
+      "  body:JSON.stringify({context:{client:clients[i]},videoId:VID,",
+      "   playbackContext:{contentPlaybackContext:{html5Preference:'HTML5_PREF_WANTS'}},",
+      "   contentCheckOk:true,racyCheckOk:true})})",
+      " .then(function(r){return r.ok?r.json():null;})",
+      " .then(function(j){",
+      "   if(!j||!j.videoDetails){player(i+1);return;}",
+      "   var tracks=(j.captions&&j.captions.playerCaptionsTracklistRenderer&&",
+      "     j.captions.playerCaptionsTracklistRenderer.captionTracks)||[];",
+      "   var out={title:j.videoDetails.title||'',desc:j.videoDetails.shortDescription||'',",
+      "     transcript:'',captionLang:null,hasCaptions:tracks.length>0};",
+      "   if(!tracks.length){send(out);return;}",
+      "   function rank(t){var l=(t.languageCode||'').toLowerCase(),asr=t.kind==='asr';",
+      "     if(l.indexOf('fr')===0&&!asr)return 0; if(l.indexOf('fr')===0)return 1;",
+      "     if(l.indexOf('en')===0&&!asr)return 2; if(l.indexOf('en')===0)return 3; return 4;}",
+      "   tracks.sort(function(a,b){return rank(a)-rank(b);});",
+      "   var track=tracks[0]; out.captionLang=track.languageCode||null;",
+      "   fetch(track.baseUrl+'&fmt=json3')",
+      "   .then(function(r){return r.ok?r.text():'';})",
+      "   .then(function(txt){",
+      "     var lines=[];",
+      "     try{var data=JSON.parse(txt);",
+      "       (data.events||[]).forEach(function(ev){",
+      "         var seg=(ev.segs||[]).map(function(s){return s.utf8||'';}).join('');",
+      "         if(seg.trim())lines.push(seg.replace(/\\n/g,' '));});",
+      "     }catch(e){",
+      "       try{var doc=new DOMParser().parseFromString(txt,'text/xml');",
+      "         var ps=doc.getElementsByTagName('p');",
+      "         if(!ps.length)ps=doc.getElementsByTagName('text');",
+      "         for(var k=0;k<ps.length;k++){var seg2=ps[k].textContent||'';",
+      "           if(seg2.trim())lines.push(seg2.replace(/\\s+/g,' '));}",
+      "       }catch(e2){lines=[];}",
+      "     }",
+      "     out.transcript=lines.join('\\n');",
+      "     send(out);})",
+      "   .catch(function(){send(out);});",
+      " })",
+      " .catch(function(){player(i+1);});",
+      "}",
+      "player(0);"
+    ].join("\n");
+    frame.srcdoc="<!doctype html><meta charset='utf-8'><script>"+code+"<\/script>";
+    document.body.appendChild(frame);
+  });
+}
+
+/* ---------- extraction des titres cités ---------- */
+var GENERIC=/^(intro|introduction|conclusion|outro|watchmojo|youtube|tiktok|instagram|facebook|netflix|prime video|disney|disney\+|apple tv|hbo|max|mentions honorables?|honorable mentions?|abonnez|like|commentaires?|merci|bonjour|salut|aujourd'hui|top|classement|liste|vidéo|video|chaîne|chaine)$/i;
+function cleanCandidate(raw){
+  var t=String(raw||"").replace(/\s+/g," ").trim();
+  t=t.replace(/^[\s\-–—|:•·#*"'«“,;]+|[\s\-–—|:•·*"'»”,;]+$/g,"");
+  t=t.replace(/^(?:on retrouve|c'est|voici|place à|place a|il s'agit de|nous avons|on a|avec)\s+/i,"");
+  t=t.replace(/\s*\((?:19|20)\d\d\)\s*$/,"");
+  t=t.replace(/\s+(?:sorti|sortie|released|paru|parue)\s+en\s+(?:19|20)\d\d.*$/i,"");
+  return t.trim();
+}
+function plausibleTitle(t){
+  if(!t||t.length<2||t.length>70) return false;
+  if(GENERIC.test(t)) return false;
+  if(/^https?:/i.test(t)||/@\w/.test(t)) return false;
+  var words=t.split(" ");
+  if(words.length>9) return false;
+  /* phrase française/anglaise ordinaire : beaucoup de mots-outils */
+  var stop={le:1,la:1,les:1,de:1,des:1,du:1,un:1,une:1,et:1,est:1,qui:1,que:1,dans:1,sur:1,pour:1,avec:1,plus:1,pas:1,ce:1,cette:1,il:1,elle:1,on:1,je:1,tu:1,nous:1,vous:1,ils:1,the:1,a:1,an:1,and:1,of:1,to:1,in:1,is:1,you:1,that:1,it:1,was:1,for:1,on:1,are:1,with:1,as:1,by:1,this:1,from:1};
+  var hits=0;
+  words.forEach(function(w){ if(stop[norm(w)]) hits++; });
+  if(words.length>=5&&hits/words.length>0.45) return false;
+  return true;
+}
+/* Renvoie [{title, strength:3 fort|2 moyen|1 faible, catHint, year, order}] */
+function extractCandidates(videoTitle,desc,transcript){
+  var found=[],seen={};
+  function push(raw,strength,catHint,context){
+    var t=cleanCandidate(raw);
+    /* "le film Prisoners" -> "Prisoners" ; "Prisoners (2013)" déjà nettoyé */
+    var m=t.match(/^(?:le film|la série|l'animé|le long[- ]métrage|the movie|the film|the series)\s+(.+)$/i);
+    if(m){ if(!catHint) catHint=/série|series/i.test(t)?"serie":/animé/i.test(t)?"anime":"film"; t=cleanCandidate(m[1]); }
+    if(!plausibleTitle(t)) return;
+    var key=norm(t);
+    if(seen[key]){ if(strength>seen[key].strength) seen[key].strength=strength;
+      if(catHint&&!seen[key].catHint) seen[key].catHint=catHint; return; }
+    var c={title:t,strength:strength,catHint:catHint||null,
+      year:extractYear(context||raw),order:found.length};
+    seen[key]=c; found.push(c);
+  }
+  var descText=desc||"", trText=transcript||"";
+  var all=descText+"\n"+trText;
+
+  /* 1. Chapitres horodatés de la description : "12:34 - Prisoners"
+        ou "12:34 - Chapitre : Prisoners" */
+  descText.split("\n").forEach(function(line){
+    var m=line.match(/^\s*(?:\d{1,2}:)?\d{1,2}:\d{2}\s*[-–—|:]*\s*(.+)$/);
+    if(!m) return;
+    var rest=m[1].trim();
+    if(/^(intro|introduction|conclusion|outro|générique|mentions honorables?|honorable mentions?)\b/i.test(rest)) return;
+    var colon=rest.split(/\s*[:：]\s*/);
+    if(colon.length>1) push(colon[colon.length-1],3,null,rest);
+    push(rest,2,null,rest);
+  });
+
+  /* 2. Titres entre guillemets (description WatchMojo, transcription…) */
+  var qre=/["«“]([^"»”\n]{2,70})["»”]/g,qm;
+  while((qm=qre.exec(all))!==null) push(qm[1],3,null,qm[0]);
+
+  /* 3. Listes numérotées dans la description : "5. Prisoners", "- Prisoners (2013)" */
+  descText.split("\n").forEach(function(line){
+    if(/^\s*(?:\d{1,2}:)?\d{1,2}:\d{2}\b/.test(line)) return;
+    var m=line.match(/^\s*(?:#?\d{1,2}\s*[.)\-–—:]|[-•*])\s*(.+)$/);
+    if(m&&m[1].length<=80) push(m[1],3,null,m[1]);
+  });
+
+  /* 4. Numérotation parlée dans la transcription :
+        "numéro 5 : …", "en cinquième position…", "number ten…" */
+  var numWords={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,
+    premier:1,première:1,deuxième:2,troisième:3,quatrième:4,cinquième:5,sixième:6,septième:7,
+    huitième:8,neuvième:9,dixième:10,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};
+  var flat=trText.replace(/\n/g," ");
+  var nre=new RegExp("(?:#|numéro|numero|number|n°|en)\\s*(\\d{1,2}|"+Object.keys(numWords).join("|")+")\\b\\s*(?:position|place)?\\s*[:\\-–—.]?\\s*([^.!?]{2,80})","gi");
+  var nm;
+  while((nm=nre.exec(flat))!==null){
+    var seg=nm[2].trim();
+    var q=seg.match(/["«“]([^"»”]{2,70})["»”]/);
+    if(q){ push(q[1],3,null,seg); continue; }
+    var f=seg.match(/\b(?:le film|la série|l'animé|the movie|the film|the series)\s+([^,;:]{2,60})/i);
+    if(f){ push(f[1].split(/\s+(?:de|par|réalisé|realise)\s+(?=[A-ZÀ-Þ])/)[0],3,/série|series/i.test(seg)?"serie":/animé/i.test(seg)?"anime":"film",seg); continue; }
+    /* début en majuscules : "Prisoners sorti en…" / "The Mist …" */
+    var cap=seg.match(/^((?:[A-ZÀ-Þ0-9][\w'’-]*(?:\s+(?:de|du|des|la|le|les|et|the|of|and|à|au|aux)\s+|\s+)?){1,6})/);
+    if(cap&&/[A-ZÀ-Þ]/.test(cap[1])) push(cap[1].replace(/\s+(de|du|des|la|le|les|et|the|of|and)$/i,""),2,null,seg);
+    else push(seg.split(/\s+(?:sorti|sortie|est|qui|avec|released|is)\s+/i)[0],2,null,seg);
+  }
+
+  /* 5. "le film X", "la série X", "intitulé X", "s'appelle X" */
+  var fre=/\b(le film|la série|l'animé|le long[- ]métrage|the movie|the film|the series|intitulé|s'appelle|nommé)\s+["«“]?([A-ZÀ-Þ0-9][^.!?,;\n]{1,55})/g,fm;
+  while((fm=fre.exec(all))!==null){
+    var hint=/série|series/i.test(fm[1])?"serie":/animé/i.test(fm[1])?"anime":/film|movie|métrage/i.test(fm[1])?"film":null;
+    push(fm[2].split(/\s+(?:sorti|sortie|est|qui|avec|released|is|de)\s+/i)[0],2,hint,fm[0]);
+  }
+
+  /* 6. Suites de mots en majuscules (faible) — seulement en appoint */
+  var cre=/\b([A-ZÀ-Þ][\w'’-]+(?:\s+(?:de|du|des|la|le|les|et|the|of|and|à)\s+[A-ZÀ-Þ][\w'’-]+|\s+[A-ZÀ-Þ][\w'’-]+){1,4})\b/g,cm;
+  while((cm=cre.exec(all))!==null) push(cm[1],1,null,cm[1]);
+
+  found.sort(function(a,b){ return b.strength-a.strength||a.order-b.order; });
+  return found.slice(0,18);
+}
+function isListVideo(videoTitle,desc,candidates){
+  var t=norm(videoTitle+" "+(desc||"").slice(0,400));
+  if(/\btop\s*\d+\b/.test(t)||/\bclassement\b/.test(t)||/\bmeilleur/.test(t)
+     ||/\bcompte a rebours\b/.test(t)||/\bcountdown\b/.test(t)) return true;
+  var chapters=((desc||"").match(/^\s*(?:\d{1,2}:)?\d{1,2}:\d{2}\b/gm)||[]).length;
+  if(chapters>=3) return true;
+  var strong=candidates.filter(function(c){return c.strength>=3;}).length;
+  var medium=candidates.filter(function(c){return c.strength>=2;}).length;
+  return strong>=3||medium>=4;
+}
+/* Vérifie un candidat dans les bases ; renvoie le titre confirmé ou null */
+function verifyCandidate(cand,globalHints){
+  var hintCats=globalHints?["film","serie","anime"].filter(function(k){return globalHints[k];}):[];
+  var only=cand.catHint||(hintCats.length===1?hintCats[0]:null);
+  var jobs=[];
+  if(!only||only==="anime") jobs.push(searchAnime(cand.title));
+  if(!only||only==="serie"||only==="anime") jobs.push(searchSeries(cand.title));
+  if(!only||only==="film"||only==="serie"){
+    jobs.push(searchWiki(cand.title,"fr"));
+    jobs.push(searchWiki(cand.title,"en"));
+  }
+  return Promise.all(jobs)
+    .then(function(results){
+      var cands=results.filter(Boolean);
+      cands.forEach(function(c){
+        if(cand.catHint){ c.score+= (c.cat===cand.catHint?0.08:-0.05); }
+        if(globalHints){
+          var cats=["film","serie","anime"].filter(function(k){return globalHints[k];});
+          if(cats.length===1) c.score+= (c.cat===cats[0]?0.06:-0.10);
+        }
+        if(cand.year&&c.year&&Math.abs(cand.year-c.year)<=1) c.score+=0.04;
+      });
+      cands.sort(function(a,b){return b.score-a.score;});
+      var best=cands[0];
+      var threshold=cand.strength>=3?0.70:cand.strength===2?0.78:0.88;
+      if(best&&best.score>=threshold){
+        if(!best.year) best.year=cand.year||null;
+        return best;
+      }
+      return null;
+    });
+}
+function addManyVerified(verified,sourceUrl){
+  var added=[],already=[],chain=Promise.resolve();
+  verified.forEach(function(found){
+    chain=chain.then(function(){
+      var existing=findExisting(found.title);
+      if(existing){ already.push(existing); return null; }
+      var x={key:found.cat+"|"+norm(found.title),id:null,cat:found.cat,title:found.title,
+        year:found.year||null,genre:found.genre||"",hook:"",mentions:null,rank:null,
+        poster:found.poster||null,source_url:sourceUrl||null,
+        votes:0,seen:0,watch:0,shared:false,created_at:new Date().toISOString()};
+      items.push(x); added.push(x);
+      return persist(x);
+    });
+  });
+  return chain.then(function(){ return {added:added,already:already}; });
+}
+
+function analyse(raw){
+  var input=raw.trim();
+  if(!input) return Promise.resolve();
+  var url=null, directTitle="";
+  if(/^(https?:\/\/|www\.)/i.test(input)||/\.[a-z]{2,}(\/\S*)?$/i.test(input.split(/\s/)[0])){
+    url=/^https?:\/\//i.test(input)?input:"https://"+input.split(/\s/)[0];
+  }else{
+    directTitle=input;
+  }
+  addBtn.disabled=true; resultEl.className="result";
+  var ytId=url?youtubeId(url):null;
+  setStep(ytId?"Lecture de la vidéo et de sa transcription…":"Lecture du lien…");
+  var metaP;
+  if(ytId){
+    metaP=Promise.all([readOEmbed(url),readYouTube(ytId)]).then(function(both){
+      var o=both[0], yt=both[1];
+      if(!yt&&!o) return readPageMeta(url);
+      return {
+        title:(yt&&yt.title)||(o&&o.title)||"",
+        image:(o&&o.image)||("https://i.ytimg.com/vi/"+ytId+"/hqdefault.jpg"),
+        desc:(yt&&yt.desc)||"",
+        transcript:(yt&&yt.transcript)||"",
+        captionLang:yt?yt.captionLang:null,
+        hasCaptions:yt?yt.hasCaptions:null
+      };
+    });
+  }else if(url){
+    metaP=readOEmbed(url).then(function(m){
+      return m&&m.title?m:readPageMeta(url);
+    }).then(function(m){
+      if(m){ m.transcript=m.transcript||""; m.hasCaptions=null; }
+      return m;
+    });
+  }else{
+    metaP=Promise.resolve(null);
+  }
+  return metaP.then(function(meta){
+    var rawTitle=(meta&&meta.title)||directTitle||(url?slugTitle(url):"");
+    var desc=(meta&&meta.desc)||"";
+    var transcript=(meta&&meta.transcript)||"";
+    var candidate=cleanTitle(rawTitle);
+    var candidates=(desc||transcript)?extractCandidates(rawTitle,desc,transcript):[];
+    var listMode=url&&candidates.length>=2&&isListVideo(rawTitle,desc,candidates);
+    var globalHints=hintsFrom(rawTitle+" "+desc.slice(0,600));
+
+    function noTextMessage(){
+      hideSteps();
+      if(ytId&&meta&&meta.hasCaptions===false){
+        showResult("err","Cette vidéo n'a <b>pas de sous-titres publics</b> et sa description ne cite aucun titre lisible : "
+          +"je ne peux donc pas retrouver les titres automatiquement, et je n'invente pas de transcription. "
+          +"Essaie une autre vidéo du même top avec sous-titres, ou un lien de fiche d'un des titres.");
+      }else if(ytId&&!transcript){
+        showResult("err","Je n'ai pas pu lire la transcription de cette vidéo (sous-titres publics inaccessibles) "
+          +"et sa description ne cite aucun titre lisible. Essaie une autre vidéo du même top, ou un lien de fiche d'un des titres.");
+      }else if(transcript||desc){
+        showResult("err","J'ai lu "+(transcript?"la transcription":"la description")+" de ce lien, mais aucun titre cité n'a pu être "
+          +"confirmé dans les bases cinéma, séries et animés. Rien n'a été ajouté pour ne pas mettre de faux titres.");
+      }else{
+        showResult("err","Je n'ai pas réussi à lire ce lien : ni titre, ni description, ni transcription publics accessibles. "
+          +"Essaie un lien de bande-annonce, de fiche, ou une vidéo avec sous-titres publics.");
+      }
+      return null;
+    }
+
+    /* --- mode liste : top 5, classement… chaque titre cité est vérifié --- */
+    function runList(){
+      var source=transcript
+        ? "Transcription lue"+(meta&&meta.captionLang?" (sous-titres "+esc(meta.captionLang)+")":"")
+        : "Description et chapitres lus";
+      setStep(source+" : "+candidates.length+" titre"+(candidates.length>1?"s":"")
+        +" possible"+(candidates.length>1?"s":"")+" repéré"+(candidates.length>1?"s":"")
+        +", je vérifie chacun dans les bases cinéma, séries et animés…");
+      var toCheck=candidates.filter(function(c){return c.strength>=2;});
+      if(toCheck.length<3) toCheck=candidates;
+      var verified=[],seenKey={},done=0,idx=0;
+      function worker(){
+        if(idx>=toCheck.length) return Promise.resolve();
+        var cand=toCheck[idx++];
+        return verifyCandidate(cand,globalHints).then(function(best){
+          done++;
+          setStep("Vérification des titres cités… "+done+"/"+toCheck.length);
+          if(best){
+            var k=best.cat+"|"+norm(best.title);
+            if(!seenKey[k]){ seenKey[k]=1; verified.push(best); }
+          }
+          return worker();
+        });
+      }
+      return Promise.all([worker(),worker(),worker()]).then(function(){
+        if(!verified.length) return noTextMessage();
+        setStep(verified.length+" titre"+(verified.length>1?"s":"")+" confirmé"+(verified.length>1?"s":"")
+          +", je les place dans les bons onglets…");
+        return addManyVerified(verified,url).then(function(res){
+          hideSteps();
+          var counts={film:0,serie:0,anime:0};
+          res.added.forEach(function(x){ counts[x.cat]++; });
+          var mainCat=["film","serie","anime"].sort(function(a,b){return counts[b]-counts[a];})[0];
+          if(res.added.length) showCat(mainCat); else render();
+          var li=function(x){return "<li><b>"+esc(x.title)+"</b>"+(x.year?" ("+x.year+")":"")
+            +" <span class='cat'>→ "+CATS[x.cat].label+"</span></li>";};
+          var html="<b>"+source+".</b> "+verified.length+" titre"+(verified.length>1?"s":"")
+            +" détecté"+(verified.length>1?"s":"")+" et confirmé"+(verified.length>1?"s":"")+" : "
+            +"<b>"+res.added.length+" ajouté"+(res.added.length>1?"s":"")+"</b>"
+            +(res.already.length?", "+res.already.length+" déjà dans la liste":"")+".";
+          if(res.added.length) html+="<ul>"+res.added.map(li).join("")+"</ul>";
+          if(res.already.length) html+="Déjà présents : "+res.already.map(function(x){return esc(x.title);}).join(", ")+".";
+          if(dbState==="error") html+="<br>La base partagée n'a pas répondu : les ajouts sont sur cet écran, réessaie dans un instant pour les partager.";
+          showResult(res.added.length?"ok":"info",html);
+          return null;
+        });
+      });
+    }
+    if(listMode) return runList();
+
+    /* --- mode titre unique --- */
+    if(!candidate||candidate.length<2){
+      if(candidates.length>=2) return runList();
+      return noTextMessage();
+    }
+    var existing=findExisting(candidate);
+    if(existing){
+      hideSteps(); showCat(existing.cat);
+      showResult("info","<b>"+esc(existing.title)+"</b> est déjà dans l'onglet <b>"+CATS[existing.cat].label+"</b>. Rien à ajouter, il est bien là.");
+      openSheet(existing.key);
+      return null;
+    }
+    setStep("Titre repéré : « "+candidate+" ». Je cherche la jaquette et le bon onglet…");
+    var hints=hintsFrom(rawTitle+" "+desc+" "+(url||""));
+    return Promise.all([searchAnime(candidate),searchSeries(candidate),
+        searchWiki(candidate,"fr"),searchWiki(candidate,"en")])
+      .then(function(results){
+        var cands=results.filter(Boolean);
+        cands.forEach(function(c){
+          if(hints[c.cat]) c.score+=0.07;
+          if(c.cat==="anime"&&hints.serie&&!hints.anime) c.score-=0.04;
+        });
+        cands.sort(function(a,b){return b.score-a.score;});
+        var best=cands[0];
+        if(best&&best.score>=0.62){
+          hideSteps();
+          if(!best.year) best.year=extractYear(rawTitle+" "+desc);
+          return addFound(best,url,meta&&meta.image);
+        }
+        /* le titre de la vidéo ne donne rien : on tente les titres cités */
+        if(candidates.length>=2) return runList();
+        if(candidates.length===1){
+          return verifyCandidate(candidates[0],globalHints).then(function(found){
+            hideSteps();
+            if(found) return addFound(found,url,meta&&meta.image);
+            return noTextMessage();
+          });
+        }
+        var cat=hints.anime?"anime":hints.serie?"serie":hints.film?"film":null;
+        hideSteps();
+        if(cat&&candidate.length<=70&&!ytId){
+          return addFound({cat:cat,title:candidate,year:extractYear(rawTitle+" "+desc),
+            poster:(meta&&meta.image)||null,genre:""},url,null);
+        }
+        return noTextMessage();
+      });
+  }).catch(function(){
+    hideSteps();
+    showResult("err","Je n'ai pas réussi à lire ce lien. Essaie un lien de bande-annonce, de fiche, ou une vidéo avec sous-titres publics.");
+  }).then(function(){
+    addBtn.disabled=false;
+    document.getElementById("linkInput").value="";
+  });
+}
+
+document.getElementById("addForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  analyse(document.getElementById("linkInput").value);
+});
+
+/* ---------------- démarrage ---------------- */
+render();
+renderDbStatus();
+loadShared();
+if(dbConfigured()){
+  setInterval(function(){ if(!document.hidden) loadShared(); },30000);
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden) loadShared(); });
+}
+</script>
+</body>
+</html>
