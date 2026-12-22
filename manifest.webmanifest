@@ -1,7 +1,7 @@
 {
-  "name": "Cinéma, séries & animés",
-  "short_name": "Cinéma",
-  "description": "Colle ou partage un lien, il se range tout seul : jaquette, genre, année, catégorie.",
+  "name": "Les Puristes",
+  "short_name": "Puristes",
+  "description": "Les Puristes — colle ou partage un lien, il se range tout seul : jaquette, genre, année, catégorie.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
